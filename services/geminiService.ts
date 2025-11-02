@@ -1,10 +1,24 @@
+/**
+ * @file This service handles all interactions with the Google Gemini API.
+ * It provides functions for getting psychic readings, generating YouTube plans,
+ * and getting details for video ideas.
+ */
+
 import { GoogleGenAI, Type } from "@google/genai";
 import type { YouTubePlan, VideoIdeaDetails } from '../types';
 
+// Initialize the Google Gemini AI client with the API key from environment variables.
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
+// Define the AI model to be used for all API calls.
 const model = "gemini-2.5-flash";
 
+/**
+ * Gets a psychic reading from the AI model.
+ * @param question The user's question for the psychic reading.
+ * @returns A streaming response from the AI model.
+ * @throws An error if the API call fails.
+ */
 export const getPsychicReading = async (question: string) => {
     try {
         const response = await ai.models.generateContentStream({
@@ -21,7 +35,10 @@ export const getPsychicReading = async (question: string) => {
     }
 };
 
-
+/**
+ * Defines the JSON schema for the YouTube plan.
+ * This ensures the AI model returns data in a structured format.
+ */
 const planSchema = {
     type: Type.OBJECT,
     properties: {
@@ -155,6 +172,12 @@ const planSchema = {
     },
 };
 
+/**
+ * Generates a comprehensive YouTube plan based on a user's request.
+ * @param request The user's request for a new YouTube channel.
+ * @returns A promise that resolves to a YouTubePlan object.
+ * @throws An error if the API call fails or the response is not in the expected format.
+ */
 export const generateYouTubePlan = async (request: string): Promise<YouTubePlan> => {
     const prompt = `Analyze the following request for a new YouTube channel and generate a comprehensive business and content plan. The channel will focus on psychic abilities, tarot, art, and "witchy" topics. Provide actionable strategies for content, automation, traffic, and monetization. For each monetization method, also provide a specific, actionable call to action (CTA) that the creator can use in their videos. Generate a dedicated section with 5-7 specific, creative, and trend-aware video ideas, each with an engaging title and a brief description. Also generate a social media promotion plan with specific post ideas for Twitter, Instagram, TikTok, and Facebook to drive traffic to the YouTube channel. Finally, suggest a list of merchandise and sacred offerings the creator could sell. For each item, suggest a practical fulfillment method (e.g., 'Print-on-Demand' for custom tarot decks and art, 'Handmade', 'Dropshipping' for crystals). Ensure the entire plan is detailed, practical, and inspiring.
 
@@ -191,6 +214,10 @@ export const generateYouTubePlan = async (request: string): Promise<YouTubePlan>
     }
 };
 
+/**
+ * Defines the JSON schema for the video idea details.
+ * This ensures the AI model returns data in a structured format.
+ */
 const videoIdeaDetailsSchema = {
     type: Type.OBJECT,
     properties: {
@@ -209,6 +236,14 @@ const videoIdeaDetailsSchema = {
     }
 };
 
+/**
+ * Gets detailed information for a specific video idea.
+ * @param channelRequest The user's original request for the YouTube channel.
+ * @param videoTitle The title of the video idea.
+ * @param videoDescription The description of the video idea.
+ * @returns A promise that resolves to a VideoIdeaDetails object.
+ * @throws An error if the API call fails or the response is not in the expected format.
+ */
 export const getVideoIdeaDetails = async (channelRequest: string, videoTitle: string, videoDescription: string): Promise<VideoIdeaDetails> => {
     const prompt = `Based on a YouTube channel concept described as "${channelRequest}", expand on the following video idea:
     - Title: "${videoTitle}"
