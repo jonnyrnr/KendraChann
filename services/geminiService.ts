@@ -1,13 +1,25 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import type { YouTubePlan, VideoIdeaDetails } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// Lazily create the Gemini client so the app still loads (and shows a clear
+// message) when no API key is configured, instead of crashing on import.
+let _ai: GoogleGenAI | null = null;
+const getAI = (): GoogleGenAI => {
+  if (!_ai) {
+    const apiKey = process.env.API_KEY;
+    if (!apiKey) {
+      throw new Error('Gemini API key missing: add GEMINI_API_KEY to .env.local and restart the dev server.');
+    }
+    _ai = new GoogleGenAI({ apiKey });
+  }
+  return _ai;
+};
 
 const model = "gemini-2.5-flash";
 
 export const getPsychicReading = async (question: string) => {
     try {
-        const response = await ai.models.generateContentStream({
+        const response = await getAI().models.generateContentStream({
             model: model,
             contents: question,
             config: {
@@ -161,7 +173,7 @@ export const generateYouTubePlan = async (request: string): Promise<YouTubePlan>
     User's Request: "${request}"`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await getAI().models.generateContent({
             model: model,
             contents: prompt,
             config: {
@@ -224,7 +236,7 @@ export const getVideoIdeaDetails = async (channelRequest: string, videoTitle: st
     Keep the response concise and actionable.`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await getAI().models.generateContent({
             model: model,
             contents: prompt,
             config: {

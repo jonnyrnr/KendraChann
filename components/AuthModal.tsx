@@ -42,7 +42,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
     setError(null);
     
     // Admin login check
-    if (email === ADMIN_USER.email && password === ADMIN_USER.password) {
+    if (ADMIN_USER.password && email === ADMIN_USER.email && password === ADMIN_USER.password) {
         onAuthSuccess(ADMIN_USER);
         return;
     }
