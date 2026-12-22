@@ -1,59 +1,72 @@
-# The Enigma Channel
+<div align="center">
+<img src="docs/banner.svg" alt="The Enigma Channel" width="100%">
 
-Website and creator toolkit for **The Enigma Channel**, a psychic-reading and spiritual-content brand (Kendra Collier). Public pages present services and an AI "psychic advisor"; a private admin toolkit uses Gemini to plan YouTube content and set up live streams.
+<a href="https://jonnyrnr.github.io/KendraChann/"><img alt="demo live" src="https://img.shields.io/badge/demo-live-c77dff?style=for-the-badge&logo=githubpages&logoColor=fff"></a>
+<a href="https://github.com/jonnyrnr/KendraChann/actions"><img alt="deploy" src="https://img.shields.io/github/actions/workflow/status/jonnyrnr/KendraChann/pages.yml?style=for-the-badge&label=build"></a>
+<a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge"></a>
 
-<!-- Screenshot: add a capture of the running app at docs/screenshot.png and uncomment the line below -->
-<!-- ![Screenshot](docs/screenshot.png) -->
+<img alt="React" src="https://img.shields.io/badge/React-20232a?style=flat-square&logo=react&logoColor=61DAFB">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=fff">
+<img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=fff">
+<img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-06B6D4?style=flat-square&logo=tailwindcss&logoColor=fff">
+<img alt="Gemini" src="https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=fff">
 
-## Features
+### Website and creator toolkit for a psychic-reading and spiritual-content brand: public services site, AI advisor, and an admin studio for YouTube and live streams.
 
-- **Public site:** about/services pages, readings and art-commission offerings, ambient audio player
-- **AI Psychic advisor** chat (Gemini)
-- **Creator toolkit (admin):** generate channel blueprints (names, taglines, visual identity, script outlines, SEO keywords, CTAs), save and revisit them
-- **Streaming hub:** stream title/description, RTMP URL and stream-key config for multistreaming (e.g. Restream.io)
-- Demo accounts: sign-up/sign-in stored in `localStorage`
+**[▶ Open the live app](https://jonnyrnr.github.io/KendraChann/)**
 
-## Tech stack
+</div>
 
-React 19 · TypeScript · Vite 6 · Framer Motion · `@google/genai`
+<p align="center"><img src="docs/screenshot.jpg" alt="The Enigma Channel screenshot" width="820"></p>
 
-## Getting started
+## ✨ Features
 
-**Prerequisites:** Node.js 18+ and a free [Gemini API key](https://aistudio.google.com/app/apikey) for the AI features.
+- **Public site**: about, services, readings and art commissions, ambient audio player
+- **AI psychic advisor** chat (Gemini)
+- **Creator toolkit** (admin): channel blueprints with names, taglines, visual identity, script outlines, SEO keywords and CTAs; save and revisit
+- **Streaming hub**: stream title/description, RTMP URL and key config for multistreaming (e.g. Restream)
+- Demo accounts stored in `localStorage`; admin credentials come only from env vars (no hard-coded logins)
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+  V[Visitor] --> P[Public pages<br/>services · about · audio]
+  V --> AD[AI advisor chat]
+  A[Admin login<br/>ADMIN_EMAIL / ADMIN_PASSWORD env] --> T[Creator toolkit<br/>blueprints · streaming hub]
+  AD --> G[Gemini<br/>services/geminiService.ts]
+  T --> G
+  T --> LS[(localStorage)]
+```
+The Gemini client is created lazily, so the site renders without a key; the admin toolkit is disabled unless admin credentials are set at build time.
+
+## 🚀 Run it
 
 ```bash
+git clone https://github.com/jonnyrnr/KendraChann.git && cd KendraChann
 npm install
-cp .env.example .env.local   # or create .env.local
-# then put your key in .env.local:
-# GEMINI_API_KEY=your_key_here
-npm run dev                  # http://localhost:3000 (or the port Vite prints)
+cat > .env.local <<'ENV'
+GEMINI_API_KEY=your_key            # optional: AI features
+ADMIN_EMAIL=you@example.com        # optional: enables the admin toolkit locally
+ADMIN_PASSWORD=choose-a-strong-one
+ENV
+npm run dev
 ```
+> Never set `ADMIN_*` for a public build: anything Vite inlines is readable in the browser. Real auth needs a backend.
 
-Production build:
+### 🔑 AI features & your API key
 
-```bash
-npm run build && npm run preview
-```
+The public demo ships **without any API key**. Everything except the AI buttons works out of the box; to try the AI features, click **Add key** in the demo bar and paste a free [Gemini API key](https://aistudio.google.com/apikey). It is stored only in your browser's `localStorage` and sent only to Google. For local dev, put `GEMINI_API_KEY=...` in `.env.local` instead.
 
-> **Security note:** Vite inlines `GEMINI_API_KEY` into the browser bundle, so this setup is for local use and demos. For a public deployment, move the Gemini calls behind a small server/proxy so the key never ships to the browser. Never commit `.env.local`.
+> For a production deployment, move Gemini calls behind a small server proxy so no key ever reaches the browser.
 
-### Admin login (demo)
+## 🗺️ Roadmap
 
-The admin toolkit is unlocked with credentials set in `.env.local`:
+- [ ] Real auth + backend (Supabase / Firebase)
+- [ ] Booking and payments for readings
+- [ ] Server-side Gemini proxy
+- [ ] Content calendar export
 
-```
-ADMIN_EMAIL=admin@enigma.com
-ADMIN_PASSWORD=choose-a-password
-```
+## 📄 License
 
-If `ADMIN_PASSWORD` is not set, admin login is disabled. This is **client-side demo auth only** — use a real auth provider before going live.
-
-## Status
-
-Builds and type-checks cleanly. This is the most complete of the Enigma Channel versions (it supersedes `ECv3`, `Enigma-Channel3`, `EnigmaChannel` and `Virtual-Enigma-`).
-
-**Next steps:** real authentication/back end (e.g. Supabase or Firebase), booking/payments for readings, and server-side Gemini calls.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+MIT © Jonathan Wiese ([@jonnyrnr](https://github.com/jonnyrnr)). See [LICENSE](LICENSE).
