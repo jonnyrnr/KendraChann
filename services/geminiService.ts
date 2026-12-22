@@ -1,35 +1,27 @@
-import { GoogleGenAI, Type } from "@google/genai";
 import type { YouTubePlan, VideoIdeaDetails } from '../types';
+import { geminiJSON, geminiText, hasGeminiKey, errorText } from '../lib/gemini';
 
-// Lazily create the Gemini client so the app still loads (and shows a clear
-// message) when no API key is configured, instead of crashing on import.
-let _ai: GoogleGenAI | null = null;
-const getAI = (): GoogleGenAI => {
-  if (!_ai) {
-    const apiKey = process.env.API_KEY;
-    if (!apiKey) {
-      throw new Error('Gemini API key missing: add GEMINI_API_KEY to .env.local and restart the dev server.');
-    }
-    _ai = new GoogleGenAI({ apiKey });
-  }
-  return _ai;
-};
+// Gemini via REST with the visitor's key (🔑 button). Types are plain schema strings.
+const Type = { OBJECT: 'OBJECT', STRING: 'STRING', ARRAY: 'ARRAY', NUMBER: 'NUMBER', INTEGER: 'INTEGER', BOOLEAN: 'BOOLEAN' } as const;
 
-const model = "gemini-2.5-flash";
+const ORACLE = [
+  'The cards turn toward patience: what you are waiting on is moving, just more quietly than you would like.',
+  'A door you thought was closed is only resting. Knock once more, gently, and listen for the answer.',
+  'Your intuition already chose; the question is whether you will trust it out loud.',
+  'Release the version of this that has to be perfect. The simpler path is the true one.',
+];
 
+/** Returns an async iterable of {text} chunks (same shape the UI already reads). */
 export const getPsychicReading = async (question: string) => {
+    const one = (text: string) => ({ async *[Symbol.asyncIterator]() { yield { text }; } });
+    if (!hasGeminiKey()) {
+        return one(ORACLE[Math.abs([...question].reduce((h, c) => h * 31 + c.charCodeAt(0), 7)) % ORACLE.length] + '\n\n(Built-in demo reading. Add a Gemini key with the 🔑 button for a personal AI reading.)');
+    }
     try {
-        const response = await getAI().models.generateContentStream({
-            model: model,
-            contents: question,
-            config: {
-                systemInstruction: "You are 'The Digital Oracle,' an AI psychic advisor for The Enigma Channel. Your persona is mystical, wise, and slightly enigmatic. Provide short, insightful, and encouraging responses (2-3 sentences max) that feel like a channeled message. Do not break character. Do not mention you are an AI. Frame your answers for entertainment and quick insights. Begin your response without any preamble.",
-            },
-        });
-        return response;
+        const text = await geminiText(question, { system: "You are 'The Digital Oracle' for The Enigma Channel: mystical, wise, kind. Reply in 2-3 sentences, for entertainment, no preamble.", temperature: 0.9, maxOutputTokens: 250 });
+        return one(text.trim());
     } catch (error) {
-        console.error("Error getting psychic reading:", error);
-        throw new Error("The Digital Oracle is currently clouded. Please try again later.");
+        throw new Error(`The Digital Oracle could not answer: ${errorText(error)}`);
     }
 };
 
@@ -173,17 +165,8 @@ export const generateYouTubePlan = async (request: string): Promise<YouTubePlan>
     User's Request: "${request}"`;
 
     try {
-        const response = await getAI().models.generateContent({
-            model: model,
-            contents: prompt,
-            config: {
-                systemInstruction: "You are a world-class YouTube growth strategist and content automation expert with a deep understanding of esoteric and spiritual niches. Your goal is to create a comprehensive, actionable plan for launching and growing a successful YouTube channel. The plan should be structured, detailed, and encouraging. Respond in the requested JSON format.",
-                responseMimeType: "application/json",
-                responseSchema: planSchema,
-            },
-        });
-
-        const jsonText = response.text.trim();
+        if (!hasGeminiKey()) throw new Error('This tool needs a Gemini API key: tap 🔑 Add AI key (bottom-right) and paste one from aistudio.google.com.');
+        const jsonText = JSON.stringify(await geminiJSON(prompt, { system: "You are a world-class YouTube growth strategist and content automation expert with a deep understanding of esoteric and spiritual niches. Your goal is to create a comprehensive, actionable plan for launching and growing a successful YouTube channel. The plan should be structured, detailed, and encouraging. Respond in the requested JSON format.", schema: planSchema as object }));
         const parsedPlan = JSON.parse(jsonText) as YouTubePlan;
         
         return parsedPlan;
@@ -194,10 +177,7 @@ export const generateYouTubePlan = async (request: string): Promise<YouTubePlan>
             if (error.name === 'SyntaxError' || error.message.toLowerCase().includes('json')) {
                 throw new Error("The AI's response was not in the expected format. This can be a temporary issue. Please try generating the plan again.");
             }
-            if (error.message.toLowerCase().includes('api key')) {
-                throw new Error("There is an issue with the AI service configuration. Please contact support.");
-            }
-            throw new Error("The digital oracle is currently unavailable. Please check your connection and try again in a few moments.");
+            throw new Error(error.message);
         }
         throw new Error("An unknown error occurred while generating the plan. Please try again.");
     }
@@ -236,19 +216,11 @@ export const getVideoIdeaDetails = async (channelRequest: string, videoTitle: st
     Keep the response concise and actionable.`;
 
     try {
-        const response = await getAI().models.generateContent({
-            model: model,
-            contents: prompt,
-            config: {
-                systemInstruction: "You are a creative YouTube producer and SEO expert. Your task is to flesh out a video concept with practical, creative details and actionable SEO advice to improve discoverability. Respond in the requested JSON format.",
-                responseMimeType: "application/json",
-                responseSchema: videoIdeaDetailsSchema,
-            },
-        });
-        const jsonText = response.text.trim();
+        if (!hasGeminiKey()) throw new Error('This tool needs a Gemini API key: tap 🔑 Add AI key (bottom-right) and paste one from aistudio.google.com.');
+        const jsonText = JSON.stringify(await geminiJSON(prompt, { system: "You are a creative YouTube producer and SEO expert. Your task is to flesh out a video concept with practical, creative details and actionable SEO advice to improve discoverability. Respond in the requested JSON format.", schema: videoIdeaDetailsSchema as object }));
         return JSON.parse(jsonText) as VideoIdeaDetails;
     } catch (error) {
         console.error("Error generating video idea details:", error);
-        throw new Error("The oracle could not provide deeper insights for this idea. Please try again.");
+        throw new Error(error instanceof Error ? error.message : "The oracle could not provide deeper insights for this idea. Please try again.");
     }
 };

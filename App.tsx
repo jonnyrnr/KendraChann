@@ -6,7 +6,7 @@ import ServicesPage from './components/ServicesPage';
 import ToolkitPage from './components/ToolkitPage';
 import AuthModal from './components/AuthModal';
 import AudioPlayer from './components/AudioPlayer';
-import { MoonIcon, WandSparklesIcon, LogInIcon, LogOutIcon, TwitterIcon, InstagramIcon, TiktokIcon } from './components/Icons';
+import { MoonIcon, WandSparklesIcon, LogInIcon, LogOutIcon } from './components/Icons';
 import type { User } from './types';
 
 type ActiveView = 'services' | 'toolkit';
@@ -154,17 +154,7 @@ const App: React.FC = () => {
       </AnimatePresence>
       
       <footer className="w-full text-center p-6 mt-auto text-gray-500 text-sm border-t border-purple-500/10">
-        <div className="flex justify-center gap-6 mb-4">
-          <a href="#" target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="text-gray-400 hover:text-sky-400 transition-colors">
-            <TwitterIcon className="w-6 h-6" />
-          </a>
-          <a href="#" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-gray-400 hover:text-pink-400 transition-colors">
-            <InstagramIcon className="w-6 h-6" />
-          </a>
-          <a href="#" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="text-gray-400 hover:text-cyan-300 transition-colors">
-            <TiktokIcon className="w-6 h-6" />
-          </a>
-        </div>
+        
         <p className="max-w-2xl mx-auto mb-2">
           © {new Date().getFullYear()} The Enigma Channel. All rights reserved.
         </p>

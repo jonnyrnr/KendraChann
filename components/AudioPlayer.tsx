@@ -1,38 +1,47 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PlayIcon, PauseIcon, MusicIcon } from './Icons';
+import { PauseIcon, MusicIcon } from './Icons';
 
-// A royalty-free meditative audio track URL from a reliable CDN
-const audioSrc = "https://archive.org/download/ambient-meditation-music/ambient-meditation-music.mp3";
+// Ambient background music synthesized in the browser (the old remote MP3 link was dead).
+// A slow, detuned pad that drifts between two chords; starts and stops on tap.
+class AmbientPad {
+    ctx: AudioContext | null = null; out: GainNode | null = null; nodes: AudioScheduledSourceNode[] = []; timer = 0;
+    start() {
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        if (!this.ctx) this.ctx = new AC();
+        const ctx = this.ctx; void ctx.resume();
+        this.out = ctx.createGain(); this.out.gain.value = 0;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+        this.out.connect(ctx.destination); lp.connect(this.out);
+        const chords = [[110, 164.81, 220, 277.18], [98, 146.83, 196, 246.94]];
+        const oscs = chords[0].map((f) => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (Math.random() - 0.5) * 12; const g = ctx.createGain(); g.gain.value = 0.06; o.connect(g); g.connect(lp); o.start(); return o; });
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 400; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+        this.nodes = [...oscs, lfo];
+        this.out.gain.setTargetAtTime(0.5, ctx.currentTime, 1.5);
+        let i = 0;
+        this.timer = window.setInterval(() => { i = 1 - i; oscs.forEach((o, k) => o.frequency.setTargetAtTime(chords[i][k], ctx.currentTime, 2)); }, 8000);
+    }
+    stop() {
+        if (!this.ctx || !this.out) return;
+        const ctx = this.ctx, nodes = this.nodes, out = this.out;
+        out.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+        window.clearInterval(this.timer);
+        setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch { /* */ } }); out.disconnect(); }, 1500);
+        this.nodes = [];
+    }
+}
 
 const AudioPlayer: React.FC = () => {
     const [isPlaying, setIsPlaying] = useState(false);
-    const audioRef = useRef<HTMLAudioElement>(null);
-
+    const pad = useRef(new AmbientPad());
+    useEffect(() => () => pad.current.stop(), []);
     const togglePlayPause = () => {
-        if (audioRef.current) {
-            if (isPlaying) {
-                audioRef.current.pause();
-                setIsPlaying(false);
-            } else {
-                audioRef.current.play().catch(error => {
-                    console.error("Audio playback failed:", error);
-                });
-                setIsPlaying(true);
-            }
-        }
+        if (isPlaying) { pad.current.stop(); setIsPlaying(false); }
+        else { pad.current.start(); setIsPlaying(true); }
     };
-    
-    useEffect(() => {
-        if(audioRef.current) {
-            audioRef.current.loop = true;
-            audioRef.current.volume = 0.3;
-        }
-    }, []);
 
     return (
         <div className="flex items-center">
-             <audio ref={audioRef} src={audioSrc} preload="auto" />
              <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
